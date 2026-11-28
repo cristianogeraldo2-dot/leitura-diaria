@@ -49,6 +49,19 @@
   .del { background:transparent; border:none; color:#d4786a; font-size:20px; cursor:pointer; width:44px; height:44px; flex-shrink:0; }
   .vazio { color:#c9bfa8; font-size:13px; padding:10px 2px; }
   #formAdd { display:none; }
+  .licao .cap { font-size:14px; line-height:1.6; margin-top:8px; }
+  .licao .cap p { margin-top:8px; }
+  .licao .livro-t { font-size:15px; font-weight:700; color:#e8c96a; }
+  .licao .bloco { border-left:3px solid #e8c96a; padding:4px 0 4px 10px; margin-top:12px; font-size:13px; line-height:1.5; }
+  .licao .bloco b { display:block; font-size:10px; letter-spacing:2px; color:#c9bfa8; font-weight:600; margin-bottom:2px; }
+  .licao .q { margin-top:12px; font-size:14px; font-weight:600; }
+  .licao .op { display:block; width:100%; text-align:left; background:transparent; color:#f7f4ef; border:1px solid #4a463d; border-radius:10px; padding:10px; margin-top:6px; font-size:13px; cursor:pointer; }
+  .licao .op.certo { background:#3f5a37; border-color:#5a7d4f; }
+  .licao .op.errado { background:#5a3330; border-color:#b0564a; }
+  .licao .exp { font-size:12px; color:#c9bfa8; margin-top:6px; line-height:1.4; }
+  .licao .placar { font-size:14px; font-weight:700; color:#e8c96a; margin-top:10px; }
+  .licao input, .licao textarea { background:#1f1e1b; border:1px solid #4a463d; border-radius:6px; color:#f7f4ef; font-size:14px; padding:8px; width:100%; margin-top:3px; font-family:inherit; }
+
   .seq { text-align:center; }
   .seq .num { font-size:34px; font-weight:800; color:#e8c96a; line-height:1; }
   .seq .sub { font-size:12px; color:#c9bfa8; margin-top:4px; }
@@ -94,6 +107,26 @@
     <div class="num" id="seqNum">0</div>
     <div class="sub" id="seqSub"></div>
     <div class="pontos" id="seqPontos" aria-hidden="true"></div>
+  </div>
+
+  <div class="card licao">
+    <div class="rotulo"><span>LIÇÃO DO DIA</span><span id="licaoData"></span></div>
+    <div id="licaoCorpo"><div class="txt" style="font-size:14px;line-height:1.5">Todo dia o guia escreve um capítulo novo de um livro feito para você, com palavra espiritual, foco de negócios, liderança e um teste do que você aprendeu.</div></div>
+    <div class="botoes">
+      <button class="acao" id="btnLicao">📖 Gerar a lição de hoje</button>
+      <button class="sec" id="btnPerfil">👤 Meu perfil</button>
+    </div>
+    <div id="perfilBox" style="display:none">
+      <label for="pArea" style="display:block;font-size:11px;color:#c9bfa8;margin-top:8px">Minha área de negócio</label>
+      <input id="pArea" type="text" maxlength="120" placeholder="ex: varejo de roupas, indústria, serviços…">
+      <label for="pCargo" style="display:block;font-size:11px;color:#c9bfa8;margin-top:8px">Meu papel e tamanho da equipe</label>
+      <input id="pCargo" type="text" maxlength="120" placeholder="ex: gerente, 12 pessoas">
+      <label for="pDesafio" style="display:block;font-size:11px;color:#c9bfa8;margin-top:8px">Maior desafio de liderança hoje</label>
+      <textarea id="pDesafio" maxlength="400" rows="3" placeholder="ex: motivar equipe, delegar, conflitos…"></textarea>
+      <label for="pVida" style="display:block;font-size:11px;color:#c9bfa8;margin-top:8px">O que a vida pede de mim agora (família, saúde, fé)</label>
+      <textarea id="pVida" maxlength="400" rows="3"></textarea>
+      <div class="botoes"><button class="acao" id="btnPerfilSalva">Salvar perfil</button></div>
+    </div>
   </div>
 
   <div class="card guia">
@@ -523,21 +556,23 @@ Responda SOMENTE com JSON válido, sem texto fora dele, neste formato:
 {"leitura":"2-3 frases honestas sobre como estão os dias dele","padroes":["até 3 padrões observados nos dados"],"sugestoes":[{"texto":"ação concreta e pequena","bloco":{"hora":"HH:MM","titulo":"...","dur":"30 min","intencao":"..."}}],"pergunta":"uma pergunta de reflexão profunda e específica ao caso dele"}
 "bloco" é opcional (use só quando a sugestão for um novo bloco no cronograma). No máximo 3 sugestões. Português do Brasil, sem floreio.`;
 
-async function chamaIA(){
+async function chamaClaude(sistema, usuario, maxTokens){
   const chaveIA = lerChave();
   if (!chaveIA) throw new Error("Cadastre sua chave em “🔑 Chave”.");
   const r = await fetch("https://api.anthropic.com/v1/messages", {
     method:"POST",
     headers:{"content-type":"application/json","x-api-key":chaveIA,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-    body:JSON.stringify({model:MODELO_IA, max_tokens:1500, system:SISTEMA_IA, messages:[{role:"user",content:JSON.stringify(resumoParaIA())}]})
+    body:JSON.stringify({model:MODELO_IA, max_tokens:maxTokens, system:sistema, messages:[{role:"user",content:usuario}]})
   });
   if (!r.ok){ const e = await r.json().catch(()=>({})); throw new Error((e.error&&e.error.message)||("Erro "+r.status)); }
   const j = await r.json();
+  if (j.stop_reason==="max_tokens") throw new Error("A resposta foi cortada. Tente de novo.");
   const txt = (j.content||[]).map(c=>c.text||"").join("");
   const ini = txt.indexOf("{"), fim = txt.lastIndexOf("}");
   if (ini<0) throw new Error("Resposta inesperada do guia.");
-  return JSON.parse(txt.slice(ini, fim+1));
+  try { return JSON.parse(txt.slice(ini, fim+1)); } catch(e){ throw new Error("Resposta fora do formato. Tente de novo."); }
 }
+function chamaIA(){ return chamaClaude(SISTEMA_IA, JSON.stringify(resumoParaIA()), 1500); }
 function registraMemoria(resp, extra){
   const g = lerJSON("gd_guia_v1", {historico:[]});
   g.historico = g.historico||[];
@@ -584,8 +619,120 @@ async function pedirGuia(){
 $("btnGuia").onclick = pedirGuia;
 $("btnChave").onclick = () => { const c=$("guiaChave"); c.style.display = c.style.display==="block"?"none":"block"; };
 $("btnChaveSalva").onclick = () => { const v=$("chaveIA").value.trim(); if(!v) return;
-  try { localStorage.setItem("gd_ia_key", v); } catch(e){} $("chaveIA").value=""; $("guiaChave").style.display="none"; mostra("Chave salva neste aparelho."); };
+  try { localStorage.setItem("gd_ia_key", v); } catch(e){} $("chaveIA").value=""; $("guiaChave").style.display="none"; mostra("Chave salva neste aparelho."); carregaLicao(); };
 $("btnChaveRemove").onclick = () => { try { localStorage.removeItem("gd_ia_key"); } catch(e){} mostra("Chave removida."); };
+
+// ---------- lição do dia (livro serializado + quiz) ----------
+function perfil(){ return lerJSON("gd_perfil_v1", {}); }
+const SISTEMA_LICAO = `Você é o Guia do Meu Dia: mentor e coach cristão, prático e direto, especialista em negócios e gestão de pessoas no mundo atual (trabalho híbrido, pressão por resultado, burnout, gerações diferentes, uso de IA, comunicação difícil, cultura e feedback).
+Todo dia você escreve UM capítulo de um livro ORIGINAL, serializado, feito para este usuário, a partir do perfil e dos dados dele (perfil, livro_atual, últimos dias, desempenho nos quizzes anteriores, memória). Adapte ao que ele errou nos quizzes e ao que ele cumpre ou pula.
+Se "livro_atual" for nulo ou concluído, crie um LIVRO NOVO: título, tema e "plano" com os títulos de todos os capítulos (de 7 a 10) e escreva o capítulo 1. Caso contrário, escreva o próximo capítulo conforme o plano, sem repetir os anteriores.
+Regras: use só o que está nos dados e conhecimento geral; não invente fatos sobre a vida dele nem notícias atuais. Sugira também UM livro real conhecido que complemente (título e autor reais; se não tiver certeza, deixe o campo vazio). Versículos: cite o texto bíblico com a referência exata, fiel a uma tradução comum em português (ARA ou NVI); se não tiver certeza do texto, use a referência com paráfrase marcada como "paráfrase".
+Responda SOMENTE com JSON válido neste formato:
+{"livro":{"titulo":"","tema":"","total_caps":8,"plano":["títulos (só no capítulo 1)"],"cap_num":1,"cap_titulo":"","resumo_cap":"1 frase","real":{"titulo":"","autor":"","por_que":""}},
+"capitulo":"250-350 palavras, parágrafos separados por \\n\\n, com um caso concreto",
+"palavra":{"texto":"","referencia":"","aplicacao":"1-2 frases ligadas ao dia dele"},
+"negocios":{"foco":"","acao":"ação de 15 minutos para hoje"},
+"lideranca":{"principio":"","pratica":"o que fazer hoje com uma pessoa da equipe"},
+"quiz":[{"p":"","opcoes":["","","",""],"correta":0,"explicacao":""}],
+"desafio":"uma ação concreta para hoje"}
+O quiz tem exatamente 3 perguntas de múltipla escolha com 4 opções cada, testando o que o capítulo ensinou (aplicação, não decoreba). Português do Brasil, sem floreio.`;
+
+function dadosParaLicao(){
+  const base = resumoParaIA();
+  const livro = lerJSON("gd_livro_v1", null);
+  const concluido = livro && livro.cap >= livro.total;
+  return {perfil:perfil(), hoje:chave, livro_atual: concluido ? null : livro, livros_anteriores:(lerJSON("gd_livros_ant",[])).slice(-5),
+    desempenho_quiz:lerJSON("gd_licao_hist",[]).slice(-14), sequencia:base.sequencia, cronograma:base.cronograma,
+    ultimos_dias:base.ultimos_dias.slice(-7), memoria_do_guia:base.memoria_do_guia};
+}
+function paragrafos(txt){ return String(txt||"").split(/\n{2,}/).map(s=>s.trim()).filter(Boolean); }
+function bloco(rot, ...linhas){ return el("div",{class:"bloco"}, el("b",{text:rot}), ...linhas.filter(Boolean).map(t=>el("div",{text:t}))); }
+
+function renderLicao(l){
+  const box = $("licaoCorpo"); box.replaceChildren();
+  $("licaoData").textContent = l ? "Cap. "+l.livro.cap_num+"/"+l.livro.total_caps : "";
+  if (!l){ box.appendChild(el("div",{class:"txt",style:"font-size:14px;line-height:1.5",text:"Todo dia o guia escreve um capítulo novo de um livro feito para você, com palavra espiritual, foco de negócios, liderança e um teste do que você aprendeu."})); return; }
+  box.appendChild(el("div",{class:"livro-t",text:"📖 "+l.livro.titulo}));
+  box.appendChild(el("div",{class:"dur",text:"Capítulo "+l.livro.cap_num+": "+l.livro.cap_titulo}));
+  const cap = el("div",{class:"cap"}); paragrafos(l.capitulo).forEach(p=>cap.appendChild(el("p",{text:p}))); box.appendChild(cap);
+  if (l.palavra) box.appendChild(bloco("PALAVRA PARA HOJE", "“"+l.palavra.texto+"” — "+l.palavra.referencia, l.palavra.aplicacao));
+  if (l.negocios) box.appendChild(bloco("NEGÓCIOS", l.negocios.foco, "Hoje: "+l.negocios.acao));
+  if (l.lideranca) box.appendChild(bloco("LIDERANÇA", l.lideranca.principio, "Hoje: "+l.lideranca.pratica));
+  const r = l.livro.real; if (r && r.titulo) box.appendChild(bloco("LEIA TAMBÉM (confira a edição)", r.titulo+(r.autor?" — "+r.autor:""), r.por_que));
+  if (l.desafio) box.appendChild(bloco("DESAFIO DO DIA", l.desafio));
+  box.appendChild(el("div",{class:"rotulo",style:"margin-top:16px",text:"TESTE O QUE APRENDEU"}));
+  const quiz = (l.quiz||[]).slice(0,3), resp = lerJSON("gd_quiz_"+chave, {});
+  const placar = el("div",{class:"placar"});
+  const atualizaPlacar = () => {
+    const n = Object.keys(resp).length;
+    if (n < quiz.length){ placar.textContent=""; return; }
+    const acertos = quiz.filter((q,i)=>resp[i]===q.correta).length;
+    placar.textContent = "Você acertou "+acertos+" de "+quiz.length+(acertos===quiz.length?" 🙌":" — releia o capítulo e anote o que errou.");
+    const hist = lerJSON("gd_licao_hist", []).filter(h=>h.data!==chave);
+    hist.push({data:chave, cap:l.livro.cap_titulo, acertos, de:quiz.length, erros:quiz.filter((q,i)=>resp[i]!==q.correta).map(q=>String(q.p).slice(0,100))});
+    gravar("gd_licao_hist", hist.slice(-30));
+  };
+  quiz.forEach((q,qi)=>{
+    const qb = el("div",{}, el("div",{class:"q",text:(qi+1)+". "+q.p}));
+    const exp = el("div",{class:"exp"});
+    const ops = (q.opcoes||[]).slice(0,4).map((o,oi)=>{
+      const b = el("button",{class:"op",type:"button",text:String.fromCharCode(65+oi)+") "+o});
+      b.onclick = () => { if (resp[qi]!==undefined) return; resp[qi]=oi; gravar("gd_quiz_"+chave, resp); pinta(); atualizaPlacar(); };
+      qb.appendChild(b); return b;
+    });
+    const pinta = () => {
+      if (resp[qi]===undefined) return;
+      ops.forEach((b,oi)=>{ if (oi===q.correta) b.classList.add("certo"); else if (oi===resp[qi]) b.classList.add("errado"); b.disabled = true; });
+      exp.textContent = (resp[qi]===q.correta ? "✔ Correto. " : "✘ Não foi dessa vez. ")+String(q.explicacao||"");
+    };
+    qb.appendChild(exp); pinta(); box.appendChild(qb);
+  });
+  box.appendChild(placar);
+  if (Object.keys(resp).length >= quiz.length && quiz.length) { const n=quiz.filter((q,i)=>resp[i]===q.correta).length; placar.textContent="Você acertou "+n+" de "+quiz.length; }
+}
+
+function valida(l){
+  if (!l || !l.livro || !l.capitulo || !Array.isArray(l.quiz) || l.quiz.length<1) throw new Error("A lição veio incompleta. Tente de novo.");
+  l.quiz = l.quiz.filter(q=>q && q.p && Array.isArray(q.opcoes) && q.opcoes.length>=2 && Number.isInteger(q.correta) && q.correta>=0 && q.correta<q.opcoes.length);
+  if (!l.quiz.length) throw new Error("O teste veio inválido. Tente de novo.");
+  l.livro.cap_num = parseInt(l.livro.cap_num)||1; l.livro.total_caps = parseInt(l.livro.total_caps)||8;
+  return l;
+}
+let gerandoLicao = false;
+async function gerarLicao(){
+  if (gerandoLicao) return;
+  if (!perfil().area){ $("perfilBox").style.display="block"; mostra("Preencha pelo menos sua área de negócio."); return; }
+  gerandoLicao = true; const b = $("btnLicao"); b.disabled = true; b.textContent = "Escrevendo seu capítulo…";
+  try {
+    const l = valida(await chamaClaude(SISTEMA_LICAO, JSON.stringify(dadosParaLicao()), 4500));
+    l._data = chave;
+    // atualiza o estado do livro
+    const antigo = lerJSON("gd_livro_v1", null);
+    if (l.livro.cap_num === 1 || !antigo || antigo.cap >= antigo.total){
+      if (antigo && antigo.titulo){ const ant = lerJSON("gd_livros_ant", []); ant.push({titulo:antigo.titulo, tema:antigo.tema}); gravar("gd_livros_ant", ant.slice(-10)); }
+      gravar("gd_livro_v1", {titulo:l.livro.titulo, tema:l.livro.tema, total:l.livro.total_caps, plano:l.livro.plano||[], cap:1, resumos:[l.livro.resumo_cap||""]});
+    } else {
+      antigo.cap = Math.min(antigo.total, antigo.cap+1); antigo.resumos = (antigo.resumos||[]).concat(l.livro.resumo_cap||"").slice(-10);
+      gravar("gd_livro_v1", antigo);
+    }
+    gravar("gd_licao_"+chave, l);
+    renderLicao(l);
+  } catch(e){
+    $("licaoCorpo").replaceChildren(el("div",{class:"txt",style:"font-size:14px;line-height:1.5",text:"Não consegui gerar a lição: "+(e.message||e)}));
+  } finally { gerandoLicao = false; b.disabled = false; b.textContent = "📖 Gerar a lição de hoje"; }
+}
+function carregaLicao(){
+  const l = lerJSON("gd_licao_"+chave, null);
+  $("btnLicao").style.display = l ? "none" : "";
+  renderLicao(l);
+  if (!l && lerChave() && perfil().area) gerarLicao().then(()=>{ if (lerJSON("gd_licao_"+chave,null)) $("btnLicao").style.display="none"; });
+}
+function carregaPerfil(){ const p = perfil(); $("pArea").value=p.area||""; $("pCargo").value=p.cargo||""; $("pDesafio").value=p.desafio||""; $("pVida").value=p.vida||""; }
+$("btnLicao").onclick = gerarLicao;
+$("btnPerfil").onclick = () => { const c=$("perfilBox"); c.style.display = c.style.display==="block"?"none":"block"; };
+$("btnPerfilSalva").onclick = () => { gravar("gd_perfil_v1",{area:$("pArea").value.trim(),cargo:$("pCargo").value.trim(),desafio:$("pDesafio").value.trim(),vida:$("pVida").value.trim()});
+  $("perfilBox").style.display="none"; mostra("Perfil salvo."); carregaLicao(); };
 
 // ---------- avisos ----------
 let tBanner;
@@ -622,7 +769,7 @@ async function notificar(titulo, corpo){
 }
 
 function verificaAlertas(){
-  if (dataLocal(new Date()) !== chave){ carregaDia(); render(); return; } // virou o dia
+  if (dataLocal(new Date()) !== chave){ carregaDia(); render(); carregaLicao(); return; } // virou o dia
   const agora = agoraMin();
   let mudou = false;
   tarefas.forEach(t=>{
@@ -693,6 +840,8 @@ carregaDia();
 render();
 renderPlano();
 renderSequencia();
+carregaPerfil();
+carregaLicao();
 renderGuia((lerJSON("gd_guia_v1",{}).ultima||{}).resp ? Object.assign({_data:lerJSON("gd_guia_v1",{}).ultima.data}, lerJSON("gd_guia_v1",{}).ultima.resp) : null);
 atualizaStatusNotif();
 setInterval(verificaAlertas, 15000);
