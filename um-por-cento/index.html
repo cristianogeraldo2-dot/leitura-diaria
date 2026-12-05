@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#14231c">
+<title>1% Melhor</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root { --bg:#101a15; --card:#182820; --linha:#2f4a3c; --txt:#f2f5ef; --mudo:#a9bcae; --ouro:#e8c96a; --verde:#6fbf73; --verm:#d4786a; }
+  body { font-family:'Segoe UI', Roboto, sans-serif; background:var(--bg); color:var(--txt); min-height:100vh; }
+  .app { max-width:520px; margin:0 auto; padding:16px 14px 80px; }
+  h1 { font-size:22px; font-weight:800; }
+  .marca { font-size:10px; letter-spacing:3px; color:var(--mudo); font-weight:600; }
+  .topo { display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:14px; gap:10px; }
+  .fator { text-align:right; }
+  .fator b { font-size:26px; color:var(--ouro); display:block; line-height:1; }
+  .fator span { font-size:11px; color:var(--mudo); }
+  .card { background:var(--card); border:1px solid var(--linha); border-radius:16px; padding:14px; margin-bottom:12px; }
+  .rotulo { font-size:10px; letter-spacing:2.5px; color:var(--mudo); font-weight:600; margin-bottom:8px; display:flex; justify-content:space-between; gap:8px; }
+  .passos { display:flex; gap:8px; margin-bottom:12px; }
+  .passo { flex:1; border:1px solid var(--linha); border-radius:12px; padding:10px 6px; text-align:center; font-size:11px; color:var(--mudo); background:var(--card); }
+  .passo.ok { border-color:var(--verde); color:var(--verde); font-weight:700; }
+  .passo b { display:block; font-size:18px; margin-bottom:2px; }
+  .titulo { font-size:17px; font-weight:700; line-height:1.35; }
+  .texto { font-size:14px; line-height:1.6; margin-top:6px; color:#dfe8df; }
+  .frase { font-size:18px; font-weight:700; line-height:1.4; color:var(--ouro); }
+  .en { font-size:14px; font-style:italic; color:var(--mudo); margin-top:6px; }
+  .acao1 { border-left:3px solid var(--ouro); padding-left:10px; margin-top:10px; font-size:13px; line-height:1.5; }
+  button { font-family:inherit; cursor:pointer; }
+  .btn { background:var(--ouro); color:#14231c; border:none; border-radius:10px; padding:12px 16px; font-size:14px; font-weight:700; margin-top:12px; }
+  .btn:disabled { opacity:.5; cursor:default; }
+  .btn.sec { background:transparent; color:var(--mudo); border:1px solid var(--linha); }
+  .op { display:block; width:100%; text-align:left; background:transparent; color:var(--txt); border:1px solid var(--linha); border-radius:10px; padding:11px; margin-top:8px; font-size:13px; line-height:1.4; }
+  .op.certo { background:#27472f; border-color:var(--verde); }
+  .op.errado { background:#4a2a26; border-color:var(--verm); }
+  .msg { font-size:12px; color:var(--mudo); margin-top:8px; line-height:1.5; }
+  .linha { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid #223a2e; font-size:13px; }
+  .linha:last-child { border:none; }
+  .linha .h { min-width:46px; font-weight:700; color:var(--mudo); }
+  .linha.agora { color:var(--ouro); font-weight:700; }
+  .linha.agora .h { color:var(--ouro); }
+  svg { width:100%; height:auto; display:block; }
+  .botoes { display:flex; gap:8px; flex-wrap:wrap; }
+  :focus-visible { outline:2px solid var(--ouro); outline-offset:2px; }
+  .vazio { font-size:13px; color:var(--mudo); }
+  .toast { position:fixed; left:50%; transform:translateX(-50%); bottom:18px; background:var(--ouro); color:#14231c; padding:12px 18px; border-radius:12px; font-weight:700; font-size:14px; display:none; max-width:92%; text-align:center; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topo">
+    <div><div class="marca">1% MELHOR</div><h1 id="data"></h1></div>
+    <div class="fator"><b id="fator">1,00×</b><span id="fatorSub">comece hoje</span></div>
+  </div>
+
+  <div class="passos" id="passos" aria-label="Progresso de hoje"></div>
+
+  <div class="card" id="cNovo">
+    <div class="rotulo"><span>1 · ALGO NOVO PARA CONHECER</span><span id="novoTag"></span></div>
+    <div class="titulo" id="novoTitulo"></div>
+    <div class="texto" id="novoTexto"></div>
+    <div class="acao1" id="novoAcao"></div>
+    <button class="btn" id="btnNovo">Entendi, aprendi algo novo</button>
+  </div>
+
+  <div class="card" id="cFrase">
+    <div class="rotulo"><span>2 · FRASE PRONTA PARA O TRABALHO</span><span id="fraseTag"></span></div>
+    <div class="frase" id="frasePt"></div>
+    <div class="en" id="fraseEn"></div>
+    <div class="msg" id="fraseSit"></div>
+    <div class="rotulo" style="margin-top:14px">QUANDO USAR? ESCOLHA</div>
+    <div id="fraseOps"></div>
+    <div class="msg" id="fraseRes"></div>
+  </div>
+
+  <div class="card" id="cRev">
+    <div class="rotulo"><span>REVISÃO ESPAÇADA</span><span id="revTag"></span></div>
+    <div id="revCorpo"></div>
+  </div>
+
+  <div class="card" id="cMicro">
+    <div class="rotulo"><span>3 · MICRO-AÇÃO DE 1%</span></div>
+    <div class="titulo" id="microTxt"></div>
+    <div class="msg">Escolha uma e faça hoje. Pequeno, concreto, de menos de 15 minutos.</div>
+    <div id="microOps"></div>
+    <button class="btn" id="btnMicro" disabled>Fiz minha micro-ação</button>
+  </div>
+
+  <div class="card">
+    <div class="rotulo"><span>O PODER DO 1%</span><span id="curvaTag"></span></div>
+    <svg id="curva" viewBox="0 0 320 150" role="img" aria-label="Curva de crescimento de 1% ao dia"></svg>
+    <div class="msg" id="curvaMsg"></div>
+  </div>
+
+  <div class="card">
+    <div class="rotulo"><span>SEU DIA (ROTINA ATUAL)</span></div>
+    <div id="rotina"></div>
+    <div class="botoes"><button class="btn sec" id="btnAlerta">🔔 Avisar quando começar cada bloco</button></div>
+    <div class="msg" id="alertaMsg"></div>
+  </div>
+
+  <div class="card">
+    <div class="rotulo"><span>SEUS DADOS</span></div>
+    <div class="botoes">
+      <button class="btn sec" id="btnExp">⬇ Exportar</button>
+      <button class="btn sec" id="btnImp">⬆ Importar</button>
+      <input type="file" id="arq" accept="application/json" hidden>
+    </div>
+    <div class="msg">Tudo fica só neste aparelho. Exporte de vez em quando para ter backup.</div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const CONCEITOS = [
+ {t:"Princípio de Pareto (80/20)", r:"Cerca de 80% dos resultados costuma vir de 20% das causas. Poucos clientes, tarefas e pessoas geram a maior parte do impacto.", a:"Liste suas 10 tarefas de hoje e marque as 2 que gerariam mais resultado. Faça essas primeiro."},
+ {t:"Lei de Parkinson", r:"O trabalho se expande para preencher o tempo disponível. Sem prazo curto, uma tarefa de 1 hora vira meio dia.", a:"Pegue uma tarefa e dê a ela metade do tempo que você daria. Cronometre."},
+ {t:"Segurança psicológica", r:"Equipes aprendem e erram menos quando as pessoas podem falar de erros e dúvidas sem medo de punição. É a base de times de alto desempenho.", a:"Hoje, admita um erro seu para a equipe e pergunte: o que você faria diferente?"},
+ {t:"Efeito Zeigarnik", r:"A mente lembra com mais força do que ficou incompleto. Tarefas abertas ocupam a cabeça e roubam foco.", a:"Anote as 3 pendências que mais te incomodam, com o próximo passo de cada. Isso libera a mente."},
+ {t:"Regra dos 2 minutos", r:"Se algo leva menos de 2 minutos, faça agora. Adiar custa mais do que fazer, porque você ainda gasta energia lembrando.", a:"Faça agora 3 coisas de menos de 2 minutos que você vem adiando."},
+ {t:"Matriz de Eisenhower", r:"Separe o que é urgente do que é importante. Quem vive só no urgente apaga incêndios; o crescimento está no importante e não urgente.", a:"Escolha 1 tarefa importante e não urgente e reserve 25 minutos para ela hoje."},
+ {t:"Feedback SBI", r:"Situação, Comportamento, Impacto. Em vez de julgar a pessoa, descreva o fato: 'Na reunião de ontem (S), você interrompeu o João (C), e ele parou de contribuir (I)'.", a:"Escreva 1 feedback no formato SBI, positivo ou de ajuste, e entregue hoje."},
+ {t:"OKRs", r:"Objetivos e Resultados-Chave: um objetivo inspirador e 2 a 4 resultados mensuráveis. Alinha a equipe no que importa e evita metas vagas.", a:"Escreva 1 objetivo da semana e 2 resultados mensuráveis para ele."},
+ {t:"Efeito Dunning-Kruger", r:"Quem sabe pouco tende a superestimar o que sabe; quem sabe muito, a subestimar. Peça sempre uma segunda visão.", a:"Pergunte a alguém de confiança: em que eu estou me achando melhor do que sou?"},
+ {t:"Níveis de delegação", r:"Delegar não é tudo ou nada. Vai de 'faça e me avise' até 'faça do jeito que achar melhor'. Defina o nível antes de entregar a tarefa.", a:"Escolha 1 tarefa para delegar hoje e diga explicitamente o nível de autonomia."},
+ {t:"Reunião 1:1 que funciona", r:"O 1:1 é a reunião da pessoa, não do gestor. Pergunte sobre bloqueios, aprendizado e carreira, e deixe a pessoa falar mais que você.", a:"Faça em um 1:1 a pergunta: o que está te atrapalhando e eu posso resolver?"},
+ {t:"Teoria X e Teoria Y", r:"X supõe que as pessoas evitam trabalhar e precisam de controle. Y supõe que buscam responsabilidade quando motivadas. O que você espera da equipe molda o que recebe.", a:"Pense em 1 pessoa que você controla demais e dê a ela mais autonomia hoje."},
+ {t:"Viés de confirmação", r:"Tendemos a buscar informações que confirmam o que já pensamos. Boas decisões exigem procurar o contra-argumento.", a:"Antes da próxima decisão, escreva o melhor argumento contra a sua opinião."},
+ {t:"Curva do esquecimento", r:"Esquecemos rápido o que aprendemos, a menos que revisemos em intervalos crescentes (1, 3, 7, 14 dias).", a:"Revise agora, em voz alta, o que você aprendeu ontem."},
+ {t:"Kaizen", r:"Melhoria contínua em pequenos passos, todos os dias, com a equipe toda envolvida. Mudanças pequenas somam muito.", a:"Identifique 1 irritação do seu dia e melhore uma pequena parte dela hoje."},
+ {t:"Liderança servidora", r:"O líder existe para remover obstáculos e desenvolver pessoas. O sucesso é medido pelo crescimento de quem é liderado.", a:"Pergunte a 1 pessoa: o que eu posso tirar do seu caminho esta semana?"},
+ {t:"Inversão (Charlie Munger)", r:"Em vez de perguntar 'como ter sucesso?', pergunte 'o que garantiria o fracasso?' e evite isso.", a:"Escreva 3 coisas que arruinariam o seu projeto atual e elimine 1 delas."},
+ {t:"Círculo de influência", r:"Gaste energia no que você pode mudar, não no que só pode lamentar. Quem foca no que controla amplia sua influência.", a:"Divida uma preocupação em duas colunas: eu controlo, eu não controlo. Aja só na primeira."},
+ {t:"Pré-mortem", r:"Antes de começar um projeto, imagine que ele fracassou e liste os motivos. Descobre riscos que o otimismo esconde.", a:"Faça um pré-mortem de 5 minutos para o seu próximo projeto."},
+ {t:"Os 5 porquês", r:"Para achar a causa raiz, pergunte 'por quê?' cinco vezes em sequência. A primeira resposta quase nunca é a verdadeira.", a:"Pegue um problema recorrente e pergunte por quê 5 vezes."},
+ {t:"Escuta ativa", r:"Ouvir para entender, não para responder: contato visual, perguntas abertas, resumir o que ouviu e esperar antes de falar.", a:"Na próxima conversa, resuma o que a pessoa disse antes de responder."},
+ {t:"Efeito halo", r:"Uma qualidade forte de alguém nos faz supor outras sem evidência. Pode gerar contratações e avaliações injustas.", a:"Ao avaliar alguém hoje, peça um exemplo concreto de comportamento, não uma impressão."},
+ {t:"Gestão de energia, não de tempo", r:"O desempenho depende de energia física, emocional, mental e espiritual. Pausas, sono e propósito rendem mais do que mais horas.", a:"Marque uma pausa de 10 minutos no meio do seu turno e saia da tela."},
+ {t:"Lei de Goodhart", r:"Quando uma métrica vira meta, deixa de ser boa métrica: as pessoas passam a otimizar o número, não o resultado real.", a:"Olhe 1 meta da sua equipe e pergunte: dá para bater o número sem entregar o resultado?"},
+ {t:"Quatro estágios da competência", r:"Incompetência inconsciente, consciente, competência consciente e inconsciente. Todo aprendizado passa pela fase desconfortável de saber que não sabe.", a:"Escolha 1 habilidade que você está aprendendo e identifique em qual estágio está."},
+ {t:"Regra do 'não' elegante", r:"Dizer sim para tudo é dizer não para o que importa. Um bom 'não' protege prioridades e mantém a relação.", a:"Pratique hoje 1 'não' com alternativa: 'Hoje não consigo, posso na quinta'."}
+];
+const FRASES = [
+ {pt:"Deixa eu confirmar se entendi corretamente.", en:"Let me make sure I understood correctly.", s:"Antes de agir, para evitar ruído de comunicação"},
+ {pt:"Podemos alinhar as expectativas antes de começar?", en:"Can we align on expectations before we start?", s:"No início de um projeto ou tarefa nova"},
+ {pt:"Preciso de mais contexto para priorizar isso.", en:"I need more context to prioritize this.", s:"Quando recebe um pedido sem clareza de importância"},
+ {pt:"Assumo essa responsabilidade e te retorno até quinta.", en:"I'll take ownership of this and get back to you by Thursday.", s:"Para mostrar compromisso com prazo claro"},
+ {pt:"Isso está fora do escopo atual; posso sugerir um próximo passo?", en:"That's outside the current scope; may I suggest a next step?", s:"Quando pedem algo além do combinado"},
+ {pt:"Boa observação. Não tinha considerado esse ângulo.", en:"Good point. I hadn't considered that angle.", s:"Ao reconhecer uma ideia melhor que a sua"},
+ {pt:"Posso te dar um feedback rápido, com a intenção de ajudar?", en:"May I share some quick feedback, with the intent to help?", s:"Antes de dar um feedback delicado"},
+ {pt:"O que eu ouvi foi isso. Está correto?", en:"What I heard was this. Is that right?", s:"Para validar o entendimento de uma conversa"},
+ {pt:"Discordo em parte, e explico por quê.", en:"I partially disagree, and here's why.", s:"Para discordar sem confronto"},
+ {pt:"Vamos focar no que está sob o nosso controle.", en:"Let's focus on what's within our control.", s:"Quando a conversa se perde em reclamações"},
+ {pt:"Qual seria o resultado ideal para você?", en:"What would the ideal outcome look like for you?", s:"Para entender a expectativa de quem pede"},
+ {pt:"Para não perdermos o foco, vamos voltar ao objetivo da reunião.", en:"To stay on track, let's go back to the purpose of this meeting.", s:"Quando a reunião foge do assunto"},
+ {pt:"Preciso de uma decisão até sexta para não impactar a entrega.", en:"I need a decision by Friday so we don't impact delivery.", s:"Para cobrar uma decisão com prazo"},
+ {pt:"Obrigado por levantar isso cedo.", en:"Thanks for raising this early.", s:"Quando alguém traz um problema antes de crescer"},
+ {pt:"Vamos registrar os próximos passos e os responsáveis.", en:"Let's capture the next steps and owners.", s:"No fim de uma reunião"},
+ {pt:"Minha agenda está cheia; posso te atender quinta, às 10h?", en:"My calendar is full; can I meet Thursday at 10?", s:"Para recusar na hora, mas oferecer alternativa"},
+ {pt:"Como posso te apoiar para destravar isso?", en:"How can I support you to unblock this?", s:"Quando alguém da equipe está travado"},
+ {pt:"Na minha visão, o maior risco é o prazo.", en:"In my view, the biggest risk is the timeline.", s:"Para apontar um risco com clareza"},
+ {pt:"Vamos tratar isso como aprendizado, não como culpa.", en:"Let's treat this as learning, not blame.", s:"Depois de um erro da equipe"},
+ {pt:"Posso pedir um minuto para pensar e voltar com uma resposta melhor?", en:"May I take a minute to think and come back with a better answer?", s:"Quando é pressionado a responder sem estar pronto"},
+ {pt:"Concordo com o objetivo; podemos discutir o caminho?", en:"I agree with the goal; can we discuss the path?", s:"Para alinhar objetivo e debater o método"},
+ {pt:"O prazo está apertado. O que podemos priorizar?", en:"The deadline is tight. What can we prioritize?", s:"Quando há mais demanda do que tempo"},
+ {pt:"Quero reconhecer o esforço da equipe nessa entrega.", en:"I want to recognize the team's effort on this delivery.", s:"Para reconhecer publicamente o trabalho dos outros"},
+ {pt:"Podemos fazer um alinhamento rápido de cinco minutos?", en:"Can we do a quick five-minute sync?", s:"Para resolver uma dúvida sem marcar reunião longa"},
+ {pt:"Isso não é o que combinamos; vamos revisitar o acordo?", en:"That's not what we agreed; shall we revisit the agreement?", s:"Quando algo foge do que foi combinado"},
+ {pt:"Posso ser direto? Estou preocupado com a qualidade.", en:"May I be direct? I'm concerned about the quality.", s:"Para abrir uma conversa difícil com respeito"},
+ {pt:"Qual é o próximo passo concreto?", en:"What's the concrete next step?", s:"Quando a conversa não termina em ação"},
+ {pt:"Entendo a pressão. O que é inegociável aqui?", en:"I understand the pressure. What's non-negotiable here?", s:"Para definir limites sob pressão"},
+ {pt:"Fico à disposição para esclarecer qualquer dúvida.", en:"I'm available to clarify any questions.", s:"No fechamento de um e-mail ou apresentação"},
+ {pt:"Vou escalar isso para a diretoria para termos uma decisão.", en:"I'll escalate this to leadership so we can get a decision.", s:"Quando não há acordo e é preciso decidir"}
+];
+const MICRO = ["Agradeça uma pessoa por algo específico, em uma frase.","Faça uma pergunta a mais em uma reunião.","Arrume uma coisa pequena no seu espaço ou sistema.","Peça um feedback de 1 minuto a alguém de confiança.","Leia 10 páginas de um livro ou 1 capítulo da Bíblia.","Escreva em 3 linhas o que você quer decidir esta semana.","Elogie alguém da equipe na frente de outros.","Faça uma pausa de 5 minutos sem celular e respire.","Responda um e-mail adiado há dias.","Ensine o que aprendeu hoje a outra pessoa."];
+const ROTINA = [["07:00","Despertar & Oração"],["07:30","Leitura da Bíblia"],["08:00","Academia"],["09:00","Café & Preparação"],["10:00","Lição do dia & Quiz"],["11:00","Família & Casa"],["12:30","Almoço"],["13:30","Planejar a equipe"],["14:30","Preparar & ir ao trabalho"],["15:30","Trabalho"],["18:30","Pausa & Jantar"],["19:00","Trabalho"],["22:00","Reflexão do Dia"]];
+const INTERVALOS = [1,3,7,14,30];
+const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"], DIAS=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"];
+
+function ler(k, p){ try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : p; } catch(e){ return p; } }
+function gravar(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+function ds(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function soma(d,n){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()+n); }
+function el(tag, props, ...fs){ const e=document.createElement(tag); for (const [k,v] of Object.entries(props||{})){ if(k==="class")e.className=v; else if(k==="text")e.textContent=v; else if(k.startsWith("on"))e[k]=v; else e.setAttribute(k,v); } fs.forEach(f=>f&&e.appendChild(f)); return e; }
+function toast(m){ const t=$("toast"); t.textContent=m; t.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>t.style.display="none",3500); }
+
+let hoje, chave, estado; // estado: {dias:{data:{novo,frase,micro}}, vistas:[ids], caixas:{id:{box,due}}, inicio}
+function carrega(){
+  hoje = new Date(); chave = ds(hoje);
+  estado = ler("um_estado_v1", null) || {dias:{}, vistas:[], caixas:{}, inicio:chave};
+  estado.dias = estado.dias||{}; estado.vistas = estado.vistas||[]; estado.caixas = estado.caixas||{};
+  if (!estado.dias[chave]) estado.dias[chave] = {novo:false, frase:false, micro:false};
+  // escolhe o conteúdo do dia uma vez e o mantém fixo
+  const d = estado.dias[chave];
+  if (d.c === undefined){ d.c = estado.vistas.length % CONCEITOS.length; }
+  if (d.f === undefined){ let f = FRASES.findIndex((x,i)=>!estado.vistas.includes(i)); if (f<0) f = Object.keys(estado.caixas).sort((a,b)=>estado.caixas[a].due.localeCompare(estado.caixas[b].due))[0]|0; d.f = f; }
+  if (d.m === undefined){ d.m = Math.floor(Math.random()*MICRO.length); }
+  salva();
+}
+function salva(){ gravar("um_estado_v1", estado); }
+function completo(x){ return x && x.novo && x.frase && x.micro; }
+
+function diasCompletos(){ return Object.keys(estado.dias).filter(k=>completo(estado.dias[k])).length; }
+function sequencia(){
+  let d = completo(estado.dias[chave]) ? hoje : soma(hoje,-1), n=0;
+  while (completo(estado.dias[ds(d)])) { n++; d = soma(d,-1); }
+  return n;
+}
+function fmt(n){ return n.toFixed(2).replace(".",",")+"×"; }
+
+function render(){
+  const d = estado.dias[chave];
+  $("data").textContent = DIAS[hoje.getDay()]+", "+hoje.getDate()+" de "+MESES[hoje.getMonth()];
+  const n = diasCompletos(), f = Math.pow(1.01, n);
+  $("fator").textContent = fmt(f);
+  $("fatorSub").textContent = n ? ((f-1)*100).toFixed(1).replace(".",",")+"% melhor · sequência "+sequencia() : "comece hoje";
+
+  const p = $("passos"); p.replaceChildren();
+  [["novo","💡","Conhecer"],["frase","💬","Frase"],["micro","⚡","Ação"]].forEach(([k,i,t])=>p.appendChild(el("div",{class:"passo"+(d[k]?" ok":"")},el("b",{text:d[k]?"✓":i}),document.createTextNode(t))));
+
+  const c = CONCEITOS[d.c];
+  $("novoTag").textContent = d.novo ? "✓ feito" : "";
+  $("novoTitulo").textContent = c.t; $("novoTexto").textContent = c.r; $("novoAcao").textContent = "Aplique em 1%: "+c.a;
+  $("btnNovo").disabled = d.novo; $("btnNovo").textContent = d.novo ? "✓ Registrado" : "Entendi, aprendi algo novo";
+
+  renderFrase(); renderRevisao(); renderMicro(); renderCurva(n); renderRotina();
+}
+
+function opcoesSit(i){
+  const outras = FRASES.map((x,j)=>j).filter(j=>j!==i).sort(()=>Math.random()-.5).slice(0,2);
+  return [i, ...outras].sort(()=>Math.random()-.5);
+}
+let opsFrase = null, respFrase = null;
+function renderFrase(){
+  const d = estado.dias[chave], fr = FRASES[d.f];
+  $("fraseTag").textContent = d.frase ? "✓ feito" : "";
+  $("frasePt").textContent = "“"+fr.pt+"”"; $("fraseEn").textContent = fr.en; $("fraseSit").textContent = "";
+  const box = $("fraseOps"); box.replaceChildren();
+  if (!opsFrase || opsFrase.chave!==chave+d.f) opsFrase = {chave:chave+d.f, lista:opcoesSit(d.f)};
+  opsFrase.lista.forEach(j=>{
+    const b = el("button",{class:"op",type:"button",text:FRASES[j].s});
+    b.onclick = () => responde(j, d.f, box);
+    box.appendChild(b);
+  });
+  if (d.frase){ box.querySelectorAll(".op").forEach((b,k)=>{ b.disabled=true; if (opsFrase.lista[k]===d.f) b.classList.add("certo"); }); $("fraseRes").textContent = "Situação: "+fr.s+". Use hoje em uma conversa real."; }
+  else $("fraseRes").textContent = "";
+}
+function responde(j, certo, box){
+  const d = estado.dias[chave];
+  if (d.frase) return;
+  const ok = j===certo;
+  box.querySelectorAll(".op").forEach((b,k)=>{ const idx = opsFrase.lista[k]; b.disabled = true; if (idx===certo) b.classList.add("certo"); else if (idx===j) b.classList.add("errado"); });
+  $("fraseRes").textContent = (ok ? "✔ Isso mesmo. " : "✘ A situação certa era: "+FRASES[certo].s+". ")+"Diga a frase em voz alta duas vezes.";
+  d.frase = true;
+  if (!estado.vistas.includes(certo)) estado.vistas.push(certo);
+  estado.caixas[certo] = {box: ok ? 1 : 0, due: ds(soma(hoje, INTERVALOS[ok?1:0]))};
+  salva(); setTimeout(render, 1600);
+  if (completo(d)) toast("Dia completo! +1% 🎉");
+}
+
+function renderRevisao(){
+  const box = $("revCorpo"); box.replaceChildren();
+  const devidas = Object.keys(estado.caixas).filter(k=>estado.caixas[k].due<=chave && !(estado.dias[chave].rev||[]).includes(+k) && +k!==estado.dias[chave].f).slice(0,2);
+  $("revTag").textContent = devidas.length ? devidas.length+" para hoje" : "";
+  if (!devidas.length){ box.appendChild(el("div",{class:"vazio",text:"Nada para revisar agora. As frases voltam aqui em 1, 3, 7, 14 e 30 dias para fixar de verdade."})); return; }
+  devidas.forEach(k=>{
+    const i = +k, fr = FRASES[i];
+    const bloco = el("div",{style:"margin-bottom:12px"}, el("div",{class:"msg",text:"Qual a frase para esta situação?"}), el("div",{class:"titulo",style:"font-size:15px",text:fr.s}));
+    const outras = FRASES.map((x,j)=>j).filter(j=>j!==i).sort(()=>Math.random()-.5).slice(0,2);
+    [i,...outras].sort(()=>Math.random()-.5).forEach(j=>{
+      const b = el("button",{class:"op",type:"button",text:"“"+FRASES[j].pt+"”"});
+      b.onclick = () => {
+        const ok = j===i, c = estado.caixas[i];
+        bloco.querySelectorAll(".op").forEach(x=>x.disabled=true);
+        b.classList.add(ok?"certo":"errado");
+        if (!ok) bloco.querySelectorAll(".op").forEach(x=>{ if (x.textContent==="“"+fr.pt+"”") x.classList.add("certo"); });
+        c.box = ok ? Math.min(INTERVALOS.length-1, c.box+1) : 0; c.due = ds(soma(hoje, INTERVALOS[c.box]));
+        (estado.dias[chave].rev = estado.dias[chave].rev||[]).push(i); salva();
+        toast(ok ? "Revisão certa! Volta em "+INTERVALOS[c.box]+" dia(s)." : "Volta amanhã para reforçar.");
+      };
+      bloco.appendChild(b);
+    });
+    box.appendChild(bloco);
+  });
+}
+
+let microEscolhida = null;
+function renderMicro(){
+  const d = estado.dias[chave], box = $("microOps"); box.replaceChildren();
+  $("microTxt").textContent = d.micro ? "✓ Micro-ação feita" : "Qual 1% você faz hoje?";
+  const opcoes = [d.m, (d.m+3)%MICRO.length, (d.m+7)%MICRO.length];
+  opcoes.forEach(i=>{
+    const b = el("button",{class:"op",type:"button",text:MICRO[i]});
+    if (d.micro && d.mf===i) b.classList.add("certo");
+    b.disabled = !!d.micro;
+    b.onclick = () => { microEscolhida = i; box.querySelectorAll(".op").forEach(x=>x.classList.remove("certo")); b.classList.add("certo"); $("btnMicro").disabled = false; };
+    box.appendChild(b);
+  });
+  $("btnMicro").disabled = !!d.micro || microEscolhida===null;
+  $("btnMicro").textContent = d.micro ? "✓ Registrado" : "Fiz minha micro-ação";
+}
+
+function renderCurva(n){
+  const svg = $("curva"); svg.replaceChildren();
+  const NS="http://www.w3.org/2000/svg", mk=(t,a)=>{ const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e; };
+  const W=320,H=150,pad=22,max=Math.pow(1.01,365);
+  const x = d => pad+(W-2*pad)*d/365, y = v => H-pad-(H-2*pad)*(v-1)/(max-1);
+  svg.appendChild(mk("line",{x1:pad,y1:H-pad,x2:W-pad,y2:H-pad,stroke:"#2f4a3c"}));
+  let dpath="";
+  for (let t=0;t<=365;t+=5){ const px=x(t); dpath += (t?"L":"M")+px.toFixed(1)+" "+y(Math.pow(1.01,t)).toFixed(1); }
+  svg.appendChild(mk("path",{d:dpath,fill:"none",stroke:"#e8c96a","stroke-width":2.5}));
+  svg.appendChild(mk("line",{x1:pad,y1:y(1),x2:W-pad,y2:y(1),stroke:"#a9bcae","stroke-dasharray":"3 3","stroke-width":1}));
+  const m = x(Math.min(n,365)), my = y(Math.pow(1.01,Math.min(n,365)));
+  svg.appendChild(mk("circle",{cx:m,cy:my,r:5,fill:"#6fbf73"}));
+  const tx=(txt,px,py,anc)=>{ const t=mk("text",{x:px,y:py,"font-size":9,fill:"#a9bcae","text-anchor":anc||"start"}); t.textContent=txt; svg.appendChild(t); };
+  tx("hoje",pad,H-6); tx("1 ano (37,8×)",W-pad,H-6,"end"); tx("1,00×",W-pad,y(1)-4,"end");
+  $("curvaTag").textContent = n+" dia"+(n===1?"":"s")+" completos";
+  $("curvaMsg").textContent = "Melhorar 1% ao dia por 365 dias vira "+Math.pow(1.01,365).toFixed(1).replace(".",",")+" vezes. Piorar 1% ao dia vira "+Math.pow(0.99,365).toFixed(2).replace(".",",")+". O ponto verde é você.";
+}
+
+function agoraMin(){ const n=new Date(); return n.getHours()*60+n.getMinutes(); }
+function pm(h){ const [a,b]=h.split(":"); return +a*60+ +b; }
+function renderRotina(){
+  const box = $("rotina"); box.replaceChildren();
+  const a = agoraMin(); let atual = -1;
+  ROTINA.forEach((r,i)=>{ if (pm(r[0])<=a) atual=i; });
+  ROTINA.forEach((r,i)=>box.appendChild(el("div",{class:"linha"+(i===atual?" agora":"")},el("span",{class:"h",text:r[0]}),el("span",{text:r[1]+(i===atual?"  ← agora":"")}))));
+}
+
+let avisados = ler("um_avisados_"+ds(new Date()), {});
+function alerta(){
+  const a = agoraMin();
+  ROTINA.forEach(([h,t])=>{
+    const dl = a - pm(h);
+    if (dl>=0 && dl<=5 && !avisados[h]){
+      avisados[h]=true; gravar("um_avisados_"+chave, avisados);
+      toast("⏰ "+h+" — "+t);
+      if ("Notification" in window && Notification.permission==="granted"){ try{ new Notification(h+" — "+t); }catch(e){} }
+    }
+  });
+}
+$("btnAlerta").onclick = async () => {
+  if ("Notification" in window){ try{ await Notification.requestPermission(); }catch(e){} }
+  $("alertaMsg").textContent = ("Notification" in window && Notification.permission==="granted") ? "Ativado. Os avisos funcionam com esta página aberta." : "Sem permissão: só aparece o aviso na tela. Deixe a página aberta.";
+};
+$("btnNovo").onclick = () => { const d=estado.dias[chave]; d.novo=true; salva(); render(); if (completo(d)) toast("Dia completo! +1% 🎉"); };
+$("btnMicro").onclick = () => { const d=estado.dias[chave]; if (microEscolhida===null) return; d.micro=true; d.mf=microEscolhida; salva(); render(); if (completo(d)) toast("Dia completo! +1% 🎉"); };
+$("btnExp").onclick = () => { const a=el("a",{href:URL.createObjectURL(new Blob([JSON.stringify(estado,null,2)],{type:"application/json"})),download:"um-por-cento-"+chave+".json"}); document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+$("btnImp").onclick = () => $("arq").click();
+$("arq").onchange = e => { const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(!d.dias) throw 0; if(!confirm("Importar substitui seus dados atuais. Continuar?")) return; estado=d; gravar("um_estado_v1",estado); carrega(); render(); toast("Dados importados."); }catch(x){ toast("Arquivo inválido."); } }; r.readAsText(f); e.target.value=""; };
+
+carrega(); render();
+setInterval(()=>{ if (ds(new Date())!==chave){ carrega(); render(); } alerta(); renderRotina(); }, 20000);
+</script>
+</body>
+</html>
