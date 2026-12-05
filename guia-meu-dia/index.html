@@ -193,6 +193,7 @@
     <button class="sec" id="btnBloco">+ Bloco</button>
     <button class="sec" id="btnEditar">✏️ Editar</button>
     <button class="sec" id="btnNovoDia">↺ Novo dia</button>
+    <button class="sec" id="btnRotina">⟳ Rotina padrão</button>
     <button class="sec" id="btnExportar">⬇ Exportar</button>
     <button class="sec" id="btnImportar">⬆ Importar</button>
     <input type="file" id="arqImportar" accept="application/json" hidden>
@@ -266,17 +267,21 @@ const LIVROS = [
  "Primeiro, Deus — Mark Batterson",
 ];
 const PADRAO = [
- {hora:"06:00", titulo:"Despertar & Oração", dur:"30 min", intencao:"Entrego meu dia a Deus"},
- {hora:"06:30", titulo:"Leitura da Bíblia", dur:"30 min", intencao:"Alimento para a alma"},
- {hora:"07:00", titulo:"Exercício", dur:"45 min", intencao:"Cuido do templo de Deus"},
- {hora:"08:00", titulo:"Trabalho", dur:"4h", intencao:"Provisão com excelência"},
- {hora:"12:00", titulo:"Almoço & Família", dur:"1h", intencao:"Presença, não presente"},
- {hora:"13:00", titulo:"Trabalho", dur:"3h", intencao:"Servir com propósito"},
- {hora:"16:00", titulo:"Estudo", dur:"2h", intencao:"Crescer em conhecimento"},
- {hora:"18:00", titulo:"Família", dur:"2h", intencao:"Amar quem me é próximo"},
- {hora:"20:00", titulo:"Leitura", dur:"1h", intencao:"Mente renovada"},
- {hora:"21:30", titulo:"Reflexão do Dia", dur:"30 min", intencao:"Exame da noite"},
+ {hora:"07:00", titulo:"Despertar & Oração", dur:"30 min", intencao:"Entrego meu dia a Deus"},
+ {hora:"07:30", titulo:"Leitura da Bíblia", dur:"30 min", intencao:"Alimento para a alma"},
+ {hora:"08:00", titulo:"Academia", dur:"1h", intencao:"Cuido do templo de Deus"},
+ {hora:"09:00", titulo:"Café & Preparação", dur:"1h", intencao:"Começo sem pressa"},
+ {hora:"10:00", titulo:"Lição do dia & Quiz", dur:"1h", intencao:"Crescer em conhecimento"},
+ {hora:"11:00", titulo:"Família & Casa", dur:"1h30", intencao:"Presença, não presente"},
+ {hora:"12:30", titulo:"Almoço", dur:"1h", intencao:"Nutrir o corpo com calma"},
+ {hora:"13:30", titulo:"Planejar a equipe", dur:"1h", intencao:"Liderar com antecedência"},
+ {hora:"14:30", titulo:"Preparar & ir ao trabalho", dur:"1h", intencao:"Chego inteiro"},
+ {hora:"15:30", titulo:"Trabalho", dur:"3h", intencao:"Servir com propósito"},
+ {hora:"18:30", titulo:"Pausa & Jantar", dur:"30 min", intencao:"Recomeçar com foco"},
+ {hora:"19:00", titulo:"Trabalho", dur:"3h", intencao:"Provisão com excelência"},
+ {hora:"22:00", titulo:"Reflexão do Dia", dur:"30 min", intencao:"Exame da noite"},
 ];
+const PADRAO_ANTIGO = "06:00Despertar & Oração|06:30Leitura da Bíblia|07:00Exercício|08:00Trabalho|12:00Almoço & Família|13:00Trabalho|16:00Estudo|18:00Família|20:00Leitura|21:30Reflexão do Dia";
 const MESES=["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
 const DIAS=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
 const PLANOS = {
@@ -300,8 +305,10 @@ function gravar(k, v){
 // ---------- estado ----------
 let chave, feitos, notificados;
 let editMode = false;
-let tarefas = (lerJSON("gd_tarefas_v1", null) || PADRAO.map((t,i)=>({...t,id:"p"+i})))
-  .map(t=>({...t, id:String(t.id)}));
+const rotinaPadrao = () => PADRAO.map((t,i)=>({...t,id:"p"+i}));
+let tarefas = (lerJSON("gd_tarefas_v1", null) || rotinaPadrao()).map(t=>({...t, id:String(t.id)}));
+// quem nunca editou a rotina antiga passa para a nova automaticamente
+if (tarefas.map(t=>t.hora+t.titulo).join("|") === PADRAO_ANTIGO) { tarefas = rotinaPadrao(); gravar("gd_tarefas_v1", tarefas); }
 
 function dataLocal(d){
   return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -831,6 +838,8 @@ $("btnBloco").onclick = () => { const f=$("formAdd"); f.style.display = f.style.
 $("btnAdd").onclick = addBloco;
 $("btnEditar").onclick = () => { editMode=!editMode; $("btnEditar").textContent = editMode ? "✔ Concluir" : "✏️ Editar"; render(); };
 $("btnNovoDia").onclick = zerarDia;
+$("btnRotina").onclick = () => { if (!confirm("Substituir seus blocos pela rotina padrão (acorda 7h, academia 8h, trabalho 15h30–22h)? Os blocos atuais serão perdidos.")) return;
+  tarefas = rotinaPadrao(); feitos = {}; notificados = {}; gravar("gd_notif_"+chave, notificados); salva(); render(); mostra("Rotina padrão aplicada."); };
 $("btnExportar").onclick = exportar;
 $("btnImportar").onclick = () => $("arqImportar").click();
 $("arqImportar").onchange = e => { if (e.target.files[0]) importar(e.target.files[0]); e.target.value=""; };
