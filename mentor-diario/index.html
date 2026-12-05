@@ -1,0 +1,327 @@
+<title>Mentor Diário</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: uma coluna de trabalho. Mensagem do mentor, resposta sua, devolutiva abaixo; evolução e arquivo em abas. */
+:root {
+  --bg:#eef1f4; --surface:#ffffff; --ink:#14202b; --muted:#566676; --line:#d3dce4;
+  --accent:#1f5fbf; --accent-ink:#ffffff; --signal:#a85d00; --signal-bg:#fbefd9;
+  --good:#1d7a4b; --bad:#b3382c; --soft:#e4ebf3;
+  --f-head:'Space Grotesk', system-ui, sans-serif; --f-body:'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#0d141b; --surface:#15202a; --ink:#e7eef4; --muted:#93a4b3; --line:#263543;
+  --accent:#6aa8ff; --accent-ink:#08121c; --signal:#f0b24a; --signal-bg:#2a2112;
+  --good:#5cc08a; --bad:#ef7a6d; --soft:#1c2a37; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg:#0d141b; --surface:#15202a; --ink:#e7eef4; --muted:#93a4b3; --line:#263543;
+  --accent:#6aa8ff; --accent-ink:#08121c; --signal:#f0b24a; --signal-bg:#2a2112;
+  --good:#5cc08a; --bad:#ef7a6d; --soft:#1c2a37; color-scheme: dark; }
+* { box-sizing:border-box; }
+body { background:var(--bg); color:var(--ink); font:15px/1.55 var(--f-body); padding-block:20px 56px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width:680px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+h1,h2,h3 { font-family:var(--f-head); line-height:1.2; text-wrap:balance; }
+h1 { font-size:24px; } h2 { font-size:18px; } h3 { font-size:15px; }
+.topo { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap; }
+.eyebrow { font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+.kpis { display:flex; gap:8px; flex-wrap:wrap; }
+.kpi { background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:6px 12px; min-width:84px; }
+.kpi b { display:block; font:700 20px var(--f-head); font-variant-numeric:tabular-nums; }
+.kpi span { font-size:11px; color:var(--muted); }
+.abas { display:flex; gap:4px; border-bottom:1px solid var(--line); }
+.aba { background:none; border:none; border-bottom:2px solid transparent; padding:10px 14px; font:600 14px var(--f-body); color:var(--muted); cursor:pointer; margin-bottom:-1px; }
+.aba[aria-selected="true"] { color:var(--accent); border-color:var(--accent); }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; min-width:0; }
+.msg-topo { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+.chip { font-size:11px; font-weight:600; padding:3px 9px; border-radius:999px; background:var(--soft); color:var(--muted); }
+.chip.sig { background:var(--signal-bg); color:var(--signal); }
+.texto p { margin-top:8px; }
+.pergunta { margin-top:12px; padding:12px; border-radius:10px; background:var(--signal-bg); color:var(--ink); font-weight:500; }
+.pergunta small { display:block; font:600 11px var(--f-body); letter-spacing:.1em; text-transform:uppercase; color:var(--signal); margin-bottom:4px; }
+textarea { width:100%; min-height:96px; resize:vertical; margin-top:10px; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); font:inherit; }
+textarea:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.acoes { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; align-items:center; }
+.btn { background:var(--accent); color:var(--accent-ink); border:none; border-radius:9px; padding:10px 16px; font:600 14px var(--f-body); cursor:pointer; }
+.btn.sec { background:transparent; color:var(--ink); border:1px solid var(--line); }
+.btn:disabled { opacity:.5; cursor:default; }
+.nota { display:flex; gap:14px; align-items:flex-start; margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
+.nota-n { font:700 34px var(--f-head); line-height:1; font-variant-numeric:tabular-nums; min-width:56px; }
+.nota-n small { font-size:14px; color:var(--muted); }
+.nota-n.alta { color:var(--good); } .nota-n.baixa { color:var(--bad); }
+.dev { min-width:0; flex:1; }
+.dev ul { padding-left:18px; margin-top:4px; }
+.dev h4 { font:600 11px var(--f-body); letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-top:10px; }
+.resp-sua { margin-top:10px; padding:10px 12px; border-radius:10px; background:var(--soft); white-space:pre-wrap; overflow-wrap:anywhere; }
+.vazio { color:var(--muted); padding:18px; text-align:center; border:1px dashed var(--line); border-radius:12px; }
+.barra { display:grid; grid-template-columns:150px 1fr 44px; gap:10px; align-items:center; padding:5px 0; font-size:13px; }
+.barra .trilho { height:10px; border-radius:6px; background:var(--soft); overflow:hidden; }
+.barra .trilho i { display:block; height:100%; background:var(--accent); border-radius:6px; }
+.barra.foco .trilho i { background:var(--signal); }
+.barra b { text-align:right; font-variant-numeric:tabular-nums; }
+svg { width:100%; height:auto; display:block; }
+.ajuste { padding:8px 0; border-bottom:1px solid var(--line); font-size:14px; }
+.ajuste:last-child { border:none; }
+.ajuste small { color:var(--muted); display:block; }
+input[type=search] { width:100%; padding:10px 12px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); font:inherit; }
+details { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+summary { cursor:pointer; font-weight:600; }
+.aviso { font-size:12px; color:var(--muted); }
+[hidden] { display:none !important; }
+@media (max-width:480px) { .barra { grid-template-columns:104px 1fr 38px; } }
+@media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
+</style>
+
+<div class="wrap">
+  <div class="topo">
+    <div><div class="eyebrow" id="hoje"></div><h1>Mentor Diário</h1></div>
+    <div class="kpis" aria-label="Resumo">
+      <div class="kpi"><b id="kSeq">0</b><span>dias seguidos</span></div>
+      <div class="kpi"><b id="kMed">–</b><span>nota 7 dias</span></div>
+      <div class="kpi"><b id="kTot">0</b><span>respostas</span></div>
+    </div>
+  </div>
+  <div class="abas" role="tablist">
+    <button class="aba" role="tab" data-aba="hoje" id="tHoje">Hoje</button>
+    <button class="aba" role="tab" data-aba="evolucao" id="tEvo">Evolução</button>
+    <button class="aba" role="tab" data-aba="arquivo" id="tArq">Arquivo</button>
+  </div>
+  <div id="vHoje"></div>
+  <div id="vEvo" hidden></div>
+  <div id="vArq" hidden></div>
+  <p class="aviso" id="rodape"></p>
+</div>
+
+<script>
+const COMP = ["Comunicação","Feedback","Delegação","Foco e prioridade","Escuta","Decisão","Fé e propósito","Disciplina e saúde"];
+const AGENDA = [["07:00","Livro do dia"],["08:00","Academia"],["10:00","Lição e quiz"],["15:30","Início do trabalho"],["22:00","Exame da noite"]];
+const TIPOS = {livro:"Livro do dia", academia:"Academia", licao:"Lição e quiz", trabalho:"Início do trabalho", exame:"Exame da noite", boas_vindas:"Mentor"};
+let db=null, sample=null, dict=null, downloads=null;
+let msgs=[], resps=[], perfil={}, aba="hoje", ditando=null;
+const drafts={}; const avaliando=new Set(); let atualizandoLeitura=false;
+const $ = id => document.getElementById(id);
+
+function h(tag, props, ...kids){
+  const e=document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})){
+    if (k==="class") e.className=v; else if (k==="text") e.textContent=v;
+    else if (k.startsWith("on")) e[k]=v; else if (v===true) e.setAttribute(k,""); else if (v!==false && v!=null) e.setAttribute(k,v);
+  }
+  kids.flat().forEach(c=>{ if (c==null||c===false) return; e.appendChild(typeof c==="string"?document.createTextNode(c):c); });
+  return e;
+}
+const dia = iso => { const d=new Date(iso); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const hoje = () => dia(new Date());
+const hhmm = iso => new Date(iso).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+const media = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : null;
+const fmt = n => n==null ? "–" : n.toFixed(1).replace(".",",");
+function paras(t){ return String(t||"").split(/\n{2,}/).map(s=>s.trim()).filter(Boolean); }
+
+// ---------- dados derivados ----------
+function respostasPorMsg(){ const m={}; resps.forEach(r=>{ (m[r.msgId]=m[r.msgId]||[]).push(r); }); Object.values(m).forEach(a=>a.sort((x,y)=>x.rodada-y.rodada)); return m; }
+function avaliadas(){ return resps.filter(r=>r.avaliacao && typeof r.avaliacao.nota==="number").sort((a,b)=>a.em.localeCompare(b.em)); }
+function sequencia(){
+  const ds=new Set(resps.map(r=>dia(r.em))); let d=new Date(); if(!ds.has(dia(d.toISOString()))) d.setDate(d.getDate()-1); let n=0;
+  while(ds.has(dia(d.toISOString()))){ n++; d.setDate(d.getDate()-1); } return n;
+}
+function calculaPerfil(){
+  const av=avaliadas(), comp={};
+  COMP.forEach(c=>{ const notas=av.filter(r=>r.avaliacao.competencia===c).slice(-8).map(r=>r.avaliacao.nota); comp[c]={media:media(notas), n:notas.length}; });
+  const com=COMP.filter(c=>comp[c].n>0).sort((a,b)=>comp[a].media-comp[b].media);
+  const sem=av.filter(r=>Date.now()-new Date(r.em)<7*864e5).map(r=>r.avaliacao.nota);
+  return {competencias:comp, foco:com[0]||null, nota7d:media(sem), total:resps.length};
+}
+
+// ---------- render ----------
+function render(){
+  const foco=document.activeElement; const chaveFoco = foco && foco.dataset ? foco.dataset.k : null;
+  $("hoje").textContent = new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+  const p=calculaPerfil();
+  $("kSeq").textContent=sequencia(); $("kMed").textContent=fmt(p.nota7d); $("kTot").textContent=resps.length;
+  ["hoje","evolucao","arquivo"].forEach(a=>{ const v={hoje:$("vHoje"),evolucao:$("vEvo"),arquivo:$("vArq")}[a]; v.hidden = a!==aba; });
+  document.querySelectorAll(".aba").forEach(b=>b.setAttribute("aria-selected", String(b.dataset.aba===aba)));
+  if (aba==="hoje") renderHoje(); else if (aba==="evolucao") renderEvo(p); else renderArquivo();
+  if (chaveFoco){ const t=document.querySelector('[data-k="'+chaveFoco+'"]'); if (t){ t.focus(); } }
+}
+
+function cardMensagem(m, rs){
+  const card=h("div",{class:"card"});
+  card.appendChild(h("div",{class:"msg-topo"}, h("span",{class:"chip sig",text:TIPOS[m.tipo]||"Mentor"}), h("span",{class:"chip",text:hhmm(m.criada)}), m.foco?h("span",{class:"chip",text:"Foco: "+m.foco}):null));
+  if (m.titulo) card.appendChild(h("h2",{text:m.titulo}));
+  card.appendChild(h("div",{class:"texto"}, paras(m.texto).map(t=>h("p",{text:t}))));
+  // rodadas: 1 = pergunta do mentor; 2 = aprofundamento vindo da avaliação
+  const rodadas=[{n:1, pergunta:m.pergunta}];
+  const r1=rs.find(r=>r.rodada===1); if (r1 && r1.avaliacao && r1.avaliacao.proxima_pergunta) rodadas.push({n:2, pergunta:r1.avaliacao.proxima_pergunta});
+  rodadas.forEach(rd=>{
+    if (!rd.pergunta) return;
+    const r=rs.find(x=>x.rodada===rd.n), key=m.id+"__"+rd.n;
+    card.appendChild(h("div",{class:"pergunta"}, h("small",{text:rd.n===1?"Pergunta":"Aprofundamento"}), rd.pergunta));
+    if (!r){
+      const ta=h("textarea",{"data-k":key, "aria-label":"Sua resposta", placeholder:"Escreva com exemplos reais do seu dia. Resposta específica rende devolutiva melhor."});
+      ta.value=drafts[key]||""; ta.oninput=()=>{ drafts[key]=ta.value; };
+      const enviar=h("button",{class:"btn",type:"button",text:"Enviar resposta"});
+      enviar.onclick=()=>enviarResposta(m, rd, ta.value.trim());
+      const acoes=h("div",{class:"acoes"}, enviar);
+      if (dict){ const mic=h("button",{class:"btn sec",type:"button",text:ditando===key?"■ Parar":"🎙 Ditar"});
+        mic.onclick=()=>{ if (ditando===key){ dict.stop().catch(()=>{}); return; } ditando=key; dict.start().catch(()=>{ ditando=null; render(); }); mic.textContent="■ Parar"; };
+        acoes.appendChild(mic); }
+      card.appendChild(ta); card.appendChild(acoes);
+    } else {
+      card.appendChild(h("div",{class:"resp-sua",text:r.texto}));
+      card.appendChild(devolutiva(r));
+    }
+  });
+  return card;
+}
+function devolutiva(r){
+  const a=r.avaliacao;
+  if (!a){
+    const ocupado=avaliando.has(r.id);
+    const b=h("button",{class:"btn sec",type:"button",text:ocupado?"Avaliando…":"Avaliar agora",disabled:ocupado}); b.onclick=()=>avaliar(r);
+    return h("div",{class:"acoes"}, h("span",{class:"aviso",text:ocupado?"O mentor está lendo sua resposta.":"Resposta salva. A avaliação ainda não aconteceu."}), ocupado?null:b);
+  }
+  const cls=a.nota>=8?"alta":a.nota<=4?"baixa":"";
+  const lista=(t,arr)=>arr&&arr.length?[h("h4",{text:t}), h("ul",{}, arr.map(x=>h("li",{text:String(x)})))]:[];
+  return h("div",{class:"nota"},
+    h("div",{class:"nota-n "+cls}, String(a.nota), h("small",{text:"/10"})),
+    h("div",{class:"dev"}, h("p",{text:a.devolutiva||""}),
+      lista("O que foi bem", a.acertou), lista("O que melhorar", a.melhorar),
+      a.proxima_acao?[h("h4",{text:"Faça hoje"}), h("p",{text:a.proxima_acao})]:null,
+      a.competencia?h("p",{class:"aviso",text:"Competência avaliada: "+a.competencia}):null));
+}
+function proximaMensagem(){
+  const agora=new Date(), min=agora.getHours()*60+agora.getMinutes();
+  const prox=AGENDA.find(([hh])=>{ const [a,b]=hh.split(":"); return +a*60+ +b>min; });
+  return prox ? prox[0]+" · "+prox[1] : "amanhã às 07:00 · Livro do dia";
+}
+function renderHoje(){
+  const v=$("vHoje"); v.replaceChildren(); v.style.cssText="display:flex;flex-direction:column;gap:14px";
+  const por=respostasPorMsg(), t=hoje();
+  const dehoje=msgs.filter(m=>dia(m.criada)===t);
+  if (!db) v.appendChild(h("div",{class:"vazio",text:"Entre na sua conta do Claude para abrir o painel e guardar suas respostas."}));
+  else if (!msgs.length) v.appendChild(h("div",{class:"vazio",text:"Ainda não chegou nenhuma mensagem do mentor. A primeira vem no próximo horário da agenda: "+proximaMensagem()+"."}));
+  else {
+    if (!dehoje.length) v.appendChild(h("div",{class:"vazio",text:"Nenhuma mensagem hoje ainda. Próxima: "+proximaMensagem()+". Abaixo, as mais recentes."}));
+    const lista = dehoje.length ? dehoje : msgs.slice(0,2);
+    lista.forEach(m=>v.appendChild(cardMensagem(m, por[m.id]||[])));
+    if (dehoje.length) v.appendChild(h("p",{class:"aviso",text:"Próxima mensagem: "+proximaMensagem()+"."}));
+  }
+}
+
+function graficoNotas(av){
+  const NS="http://www.w3.org/2000/svg", mk=(t,a)=>{ const e=document.createElementNS(NS,t); for(const k in a) e.setAttribute(k,a[k]); return e; };
+  const W=620,H=170,pl=30,pr=10,pt=12,pb=26, svg=mk("svg",{viewBox:"0 0 "+W+" "+H,role:"img","aria-label":"Notas ao longo do tempo"});
+  const y=v=>pt+(H-pt-pb)*(1-v/10), pts=av.slice(-30), x=i=>pl+(W-pl-pr)*(pts.length<2?.5:i/(pts.length-1));
+  [0,5,10].forEach(v=>{ svg.appendChild(mk("line",{x1:pl,y1:y(v),x2:W-pr,y2:y(v),style:"stroke:var(--line)","stroke-width":1}));
+    const t=mk("text",{x:pl-6,y:y(v)+4,"text-anchor":"end","font-size":11,style:"fill:var(--muted)"}); t.textContent=v; svg.appendChild(t); });
+  if (pts.length){
+    svg.appendChild(mk("path",{d:pts.map((r,i)=>(i?"L":"M")+x(i).toFixed(1)+" "+y(r.avaliacao.nota).toFixed(1)).join(""),fill:"none",style:"stroke:var(--accent)","stroke-width":2.5,"stroke-linejoin":"round"}));
+    pts.forEach((r,i)=>{ const c=mk("circle",{cx:x(i),cy:y(r.avaliacao.nota),r:i===pts.length-1?5:3,style:"fill:var(--accent)"}); const tt=mk("title",{}); tt.textContent=dia(r.em)+": "+r.avaliacao.nota; c.appendChild(tt); svg.appendChild(c); });
+    const l=mk("text",{x:W-pr,y:H-8,"text-anchor":"end","font-size":11,style:"fill:var(--muted)"}); l.textContent="últimas "+pts.length+" respostas avaliadas"; svg.appendChild(l);
+  }
+  return svg;
+}
+function renderEvo(p){
+  const v=$("vEvo"); v.replaceChildren(); v.style.cssText="display:flex;flex-direction:column;gap:14px";
+  const av=avaliadas();
+  if (!av.length){ v.appendChild(h("div",{class:"vazio",text:"A evolução aparece depois da primeira resposta avaliada."})); }
+  else {
+    v.appendChild(h("div",{class:"card"}, h("div",{class:"eyebrow",text:"Notas no tempo"}), graficoNotas(av)));
+    const bars=h("div",{class:"card"}, h("div",{class:"eyebrow",text:"Competências (média das últimas 8)"}));
+    COMP.forEach(c=>{ const d=p.competencias[c]; const eh=p.foco===c;
+      bars.appendChild(h("div",{class:"barra"+(eh?" foco":"")}, h("span",{text:c+(eh?" · foco":"")}), h("div",{class:"trilho"},h("i",{style:"width:"+(d.media==null?0:d.media*10)+"%"})), h("b",{text:d.media==null?"–":fmt(d.media)}))); });
+    v.appendChild(bars);
+  }
+  const leit=h("div",{class:"card"}, h("div",{class:"eyebrow",text:"Leitura do mentor"}));
+  if (perfil.leitura){ leit.appendChild(h("p",{text:perfil.leitura})); (perfil.padroes||[]).forEach(x=>leit.appendChild(h("p",{class:"aviso",text:"• "+x}))); if (perfil.leituraEm) leit.appendChild(h("p",{class:"aviso",text:"Atualizada em "+new Date(perfil.leituraEm).toLocaleDateString("pt-BR")})); }
+  else leit.appendChild(h("p",{class:"aviso",text:"Ainda sem leitura. Com 3 ou mais respostas, peça uma."}));
+  const b=h("button",{class:"btn",type:"button",text:atualizandoLeitura?"Lendo…":"Atualizar leitura",disabled:atualizandoLeitura||!sample||av.length<1}); b.onclick=atualizarLeitura;
+  leit.appendChild(h("div",{class:"acoes"}, b)); v.appendChild(leit);
+  const aj=h("div",{class:"card"}, h("div",{class:"eyebrow",text:"O que o mentor ajustou por causa das suas respostas"}));
+  const lista=(perfil.ajustes||[]).slice().reverse().slice(0,12);
+  if (!lista.length) aj.appendChild(h("p",{class:"aviso",text:"Nada ainda. A cada mensagem nova o mentor registra aqui o que mudou e por quê."}));
+  lista.forEach(a=>aj.appendChild(h("div",{class:"ajuste"}, h("small",{text:(a.data||"")+" · "+(a.origem||"mentor")}), a.texto)));
+  v.appendChild(aj);
+}
+function renderArquivo(){
+  const v=$("vArq"); const busca=$("busca")?$("busca").value:""; v.replaceChildren(); v.style.cssText="display:flex;flex-direction:column;gap:14px";
+  const inp=h("input",{type:"search",id:"busca","aria-label":"Buscar no arquivo",placeholder:"Buscar nas perguntas e respostas"}); inp.value=busca;
+  inp.oninput=()=>{ renderArquivo(); const n=$("busca"); n.focus(); n.setSelectionRange(n.value.length,n.value.length); };
+  v.appendChild(inp);
+  const mm={}; msgs.forEach(m=>mm[m.id]=m);
+  const q=busca.toLowerCase();
+  const lista=resps.slice().sort((a,b)=>b.em.localeCompare(a.em)).filter(r=>!q||(r.texto+" "+(r.pergunta||"")+" "+(mm[r.msgId]?mm[r.msgId].titulo||"":"")).toLowerCase().includes(q));
+  if (!lista.length) v.appendChild(h("div",{class:"vazio",text:resps.length?"Nada encontrado.":"Suas respostas ficam arquivadas aqui."}));
+  lista.forEach(r=>{ const m=mm[r.msgId]||{};
+    v.appendChild(h("div",{class:"card"}, h("div",{class:"msg-topo"}, h("span",{class:"chip sig",text:TIPOS[m.tipo]||"Mentor"}), h("span",{class:"chip",text:new Date(r.em).toLocaleDateString("pt-BR")+" "+hhmm(r.em)}), r.avaliacao?h("span",{class:"chip",text:"Nota "+r.avaliacao.nota}):null),
+      h("p",{class:"aviso",text:r.pergunta||""}), h("div",{class:"resp-sua",text:r.texto}), r.avaliacao?h("details",{}, h("summary",{text:"Devolutiva"}), devolutiva(r)):null)); });
+  if (downloads && resps.length){ const b=h("button",{class:"btn sec",type:"button",text:"⬇ Exportar tudo (JSON)"}); b.onclick=()=>downloads.save({filename:"mentor-diario-"+hoje()+".json",data:JSON.stringify({mensagens:msgs,respostas:resps,perfil},null,2)}).catch(()=>{}); v.appendChild(b); }
+}
+
+// ---------- IA: avaliação e leitura ----------
+const PROMPT_AVALIA = `Você é um mentor de liderança e vida, de visão cristã, direto e honesto. Avalie a resposta do usuário (líder de equipe, trabalha das 15h30 às 22h, quer melhorar 1% ao dia).
+Critérios: especificidade (exemplos reais), aplicação prática, autoconsciência e coerência com o tema da mensagem. Não elogie sem motivo; se a resposta for vaga ou curta, diga isso e peça concretude. Use a nota 0 a 10 com rigor (8+ só para resposta específica e aplicada).
+Responda só com JSON: {"nota":0-10,"acertou":["até 3 pontos fortes concretos"],"melhorar":["até 3 pontos concretos"],"devolutiva":"2 a 4 frases diretas","proxima_acao":"uma ação de até 15 minutos para hoje","competencia":"UMA destas: ${COMP.join(" | ")}","proxima_pergunta":"uma pergunta de aprofundamento que force mais especificidade, ou \\"\\" se a resposta já foi excelente"}`;
+async function avaliar(r){
+  if (!sample){ return; } if (avaliando.has(r.id)) return;
+  avaliando.add(r.id); render();
+  try{
+    const m=msgs.find(x=>x.id===r.msgId)||{};
+    const ult=avaliadas().slice(-5).map(x=>({nota:x.avaliacao.nota,competencia:x.avaliacao.competencia,melhorar:x.avaliacao.melhorar}));
+    const ctx=JSON.stringify({mensagem:{titulo:m.titulo,texto:String(m.texto||"").slice(0,1500)},pergunta:r.pergunta,resposta:r.texto,historico_recente:ult,foco_atual:perfil.foco||null,leitura_do_mentor:perfil.leitura||null});
+    const a=await sample.json(PROMPT_AVALIA+"\n\nDados:\n"+ctx);
+    if (!a || typeof a.nota!=="number") throw new Error("avaliação inválida");
+    a.nota=Math.max(0,Math.min(10,Math.round(a.nota)));
+    if (!COMP.includes(a.competencia)) a.competencia="Comunicação";
+    await db.doc("respostas/"+r.id).update({avaliacao:a, avaliadoEm:new Date().toISOString()});
+    await gravaPerfil();
+  } catch(e){ /* a resposta segue salva; o botão "Avaliar agora" permite tentar de novo */ }
+  avaliando.delete(r.id); render();
+}
+async function gravaPerfil(){
+  const p=calculaPerfil();
+  const corpo=Object.assign({}, perfil, {competencias:p.competencias, foco:p.foco, nota7d:p.nota7d, total:p.total, atualizadoEm:new Date().toISOString()});
+  await db.doc("perfil/atual").set(JSON.parse(JSON.stringify(corpo)));
+}
+async function enviarResposta(m, rd, texto){
+  if (!db) return;
+  if (texto.length<10){ $("rodape").textContent="Escreva pelo menos uma frase completa antes de enviar."; return; }
+  const id=m.id+"__"+rd.n, key=id;
+  const doc={msgId:m.id, rodada:rd.n, pergunta:rd.pergunta, texto, em:new Date().toISOString(), avaliacao:null};
+  try{ await db.doc("respostas/"+id).set(doc); delete drafts[key]; } catch(e){ return; }
+  // o snapshot traz a resposta de volta; a avaliação roda em seguida
+  const r=Object.assign({id},doc); await avaliar(r);
+}
+async function atualizarLeitura(){
+  if (!sample||atualizandoLeitura) return; atualizandoLeitura=true; render();
+  try{
+    const dados=avaliadas().slice(-14).map(r=>({data:dia(r.em),pergunta:String(r.pergunta||"").slice(0,200),resposta:r.texto.slice(0,400),nota:r.avaliacao.nota,competencia:r.avaliacao.competencia}));
+    const o=await sample.json(`Você é o mentor do usuário (líder de equipe, cristão, quer melhorar 1% ao dia). Leia as respostas recentes e responda só com JSON: {"leitura":"3 a 4 frases honestas sobre o momento dele","padroes":["até 3 padrões que se repetem, bons ou ruins"],"ajuste_pedido":"uma mudança concreta que o mentor deve fazer nas próximas mensagens (tema, tamanho, tom, tipo de pergunta)"}\n\nDados:\n`+JSON.stringify(dados));
+    const ajustes=(perfil.ajustes||[]).concat(o.ajuste_pedido?[{data:hoje(),origem:"sua leitura",texto:String(o.ajuste_pedido)}]:[]).slice(-40);
+    const p=calculaPerfil();
+    await db.doc("perfil/atual").set(JSON.parse(JSON.stringify(Object.assign({}, perfil, {competencias:p.competencias,foco:p.foco,nota7d:p.nota7d,total:p.total,leitura:String(o.leitura||""),padroes:(o.padroes||[]).map(String).slice(0,3),leituraEm:new Date().toISOString(),ajustes,atualizadoEm:new Date().toISOString()}))));
+  }catch(e){}
+  atualizandoLeitura=false; render();
+}
+
+// ---------- inicialização ----------
+function abaDoHash(){ const a=(location.hash||"").slice(1); aba=["hoje","evolucao","arquivo"].includes(a)?a:"hoje"; }
+document.querySelectorAll(".aba").forEach(b=>b.onclick=()=>{ location.hash=b.dataset.aba; });
+window.addEventListener("hashchange",()=>{ abaDoHash(); render(); });
+abaDoHash(); render();
+
+(async()=>{
+  try{ if (window.claude){ db=await claude.use("db"); sample=await claude.use("sample"); dict=await claude.use("dictation"); downloads=await claude.use("downloads"); } }catch(e){}
+  if (dict){
+    dict.onPartial(()=>{});
+    dict.onFinal(({text})=>{ if (!ditando) return; const t=document.querySelector('[data-k="'+ditando+'"]'); if (t){ t.value=(t.value?t.value+" ":"")+text; drafts[ditando]=t.value; } });
+    dict.onState(({state})=>{ if (state==="idle"){ ditando=null; render(); } });
+  }
+  $("rodape").textContent = sample ? "As devolutivas são escritas por IA e salvas aqui. O mentor lê suas respostas e o seu perfil antes de escrever cada nova mensagem." : "Sem IA neste modo de visualização: as respostas são salvas, mas a avaliação não roda.";
+  if (!db){ render(); return; }
+  const limite=setTimeout(()=>render(),10000);
+  db.collection("mensagens").orderBy("criada","desc").limit(60).onSnapshot(s=>{ clearTimeout(limite); msgs=s.docs.map(d=>Object.assign({id:d.id},d.data())); render(); }, ()=>render());
+  db.collection("respostas").orderBy("em","desc").limit(300).onSnapshot(s=>{ resps=s.docs.map(d=>Object.assign({id:d.id},d.data())); render(); }, ()=>render());
+  db.doc("perfil/atual").onSnapshot(s=>{ perfil=s.exists?s.data():{}; render(); }, ()=>render());
+})();
+</script>
